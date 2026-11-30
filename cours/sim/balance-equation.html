@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pourquoi fait-on la même chose des deux côtés ?</title>
-<meta name="description" content="Une équation est une balance qu&#x27;on garde droite. La phrase devient 3x + 4 = x + 16, on retire puis on partage la même chose des deux côtés, on isole I dans P = U × I, et la salle informatique finit sur deux arrondis en dessous : 22 postes, 93 m de câble.">
+<meta name="description" content="Une équation est une balance qu&#x27;on garde droite. La phrase devient 3x + 4 = 16, on retire puis on partage la même chose des deux côtés, on isole I dans P = U × I, et la salle informatique finit sur deux arrondis en dessous : 22 postes, 93 m de câble.">
 <meta name="etiquette" content="Simulation · Format court">
 <meta name="stockage" content="sim-travail-v1 : l’avancement d’une simulation, réponses comprises, 30 jours au plus">
 <style>
@@ -3967,7 +3967,7 @@ var Sim = (function () {
 <header class="tete">
 <div class="surtitre">Format court · seconde, séquence 4 · problèmes du premier degré</div>
 <h1>Pourquoi fait-on la même chose des deux côtés ?</h1>
-<p class="chapeau">Une équation est une balance qu'on garde droite. La phrase devient 3x + 4 = x + 16, on retire puis on partage la même chose des deux côtés, on isole I dans P = U × I, et la salle informatique finit sur deux arrondis en dessous : 22 postes, 93 m de câble.</p>
+<p class="chapeau">Une équation est une balance qu'on garde droite. La phrase devient 3x + 4 = 16, on retire puis on partage la même chose des deux côtés, on isole I dans P = U × I, et la salle informatique finit sur deux arrondis en dessous : 22 postes, 93 m de câble.</p>
 </header>
 <style>
 /* ESSAI DU 27 OCTOBRE 2026 · format court, seconde CIEL, séquence 4. Ce qui suit n'appartient qu'à cette scène :
@@ -3985,7 +3985,7 @@ var Sim = (function () {
 (function () {
   "use strict";
   var fr = Sim.fr;
-  var X = 6;                                   // la masse d'une boîte, en kg : ce que l'étape 2 fait sortir
+  var X = 4;                                   // la masse d'une boîte, en kg : ce que l'étape 2 fait sortir
   var PIV = { x: 180, y: 300 }, BRAS = 118, POTEAU = 40, PENTE = 11;
   var P_POSTE = 150, U_SECTEUR = 230, I_POSTE = 0.65, I_DEJA = 1.5, CALIBRE = 16;   // le bilan de la séquence 4
   var FORFAIT = 35, PRIX_M = 2.40, BUDGET = 260;
@@ -3994,11 +3994,10 @@ var Sim = (function () {
     { txt: "Trois boîtes", eq: "3x", x: 12, y: 14, w: 108 },
     { txt: "et 4 kg", eq: "+ 4", x: 128, y: 14, w: 80 },
     { txt: "pèsent autant que", eq: "=", x: 216, y: 14, w: 132 },
-    { txt: "une boîte", eq: "x", x: 88, y: 62, w: 92 },
-    { txt: "et 16 kg", eq: "+ 16", x: 188, y: 62, w: 84 }
+    { txt: "16 kg", eq: "16", x: 138, y: 62, w: 84 }
   ];
-  var OPS = ["− x des deux côtés", "− 4 des deux côtés", "÷ 2 des deux côtés"];
-  var CAHIER = [["3x + 4 = x + 16", ""], ["2x + 4 = 16", OPS[0]], ["2x = 12", OPS[1]], ["x = 6", OPS[2]]];
+  var OPS = ["− 4 des deux côtés", "÷ 3 des deux côtés"];
+  var CAHIER = [["3x + 4 = 16", ""], ["3x = 12", OPS[0]], ["x = 4", OPS[1]]];
   var R = { ang: 0 };
 
   /* ───────── les petits calculs ───────── */
@@ -4228,7 +4227,7 @@ var Sim = (function () {
     var txt = "", op = "";
     if (e <= 1) txt = MOTS.slice(0, S.mots).map(function (m) { return m.eq; }).join(" ");
     else if (S.lettres) { txt = lettreG(S) + (droite(S) ? " = " : " ≠ ") + lettreD(S); op = S.lettres.g === "PU" && S.lettres.d === "I" ? "" : "÷ U des deux côtés"; }
-    else { txt = expr(S.g) + (droite(S) ? " = " : " ≠ ") + expr(S.d); op = S.niveau < 3 ? OPS[S.niveau] : ""; }
+    else { txt = expr(S.g) + (droite(S) ? " = " : " ≠ ") + expr(S.d); op = S.niveau < 2 ? OPS[S.niveau] : ""; }
     R.egalite.textContent = R.fin(txt);
     R.egalite.style.fill = droite(S) || e <= 1 ? "" : "var(--c-accent2)";
     R.op.textContent = op;
@@ -4243,7 +4242,7 @@ var Sim = (function () {
       l.eq.textContent = x ? R.fin(x[0]) : ""; l.tag.textContent = x ? x[1] : "";
       l.tag.setAttribute("x", e === 3 ? 196 : 336);
     });
-    R.verif.textContent = e === 2 && S.niveau >= 3 ? R.fin("vérification : 3 × 6 + 4 = 22 et 6 + 16 = 22 ✓") : "";
+    R.verif.textContent = e === 2 && S.niveau >= 2 ? R.fin("vérification : 3 × 4 + 4 = 16 ✓") : "";
     R.poste.setAttribute("class", e === 3 ? "" : "cache");
     R.ecran.setAttribute("class", S.plaque ? "allume" : "eteint");
     R.resultat.textContent = e === 3 && S.plaque ? R.fin("I = 150 ÷ 230 ≈ 0,65 A") : "";
@@ -4278,16 +4277,14 @@ var Sim = (function () {
   function charger(S, k) {
     if (k === 1) S.g.x = 3;
     else if (k === 2) S.g.p = [4, 0];
-    else if (k === 4) S.d.x = 1;
-    else if (k === 5) S.d.p = [8, 8];
+    else if (k === 4) S.d.p = [8, 8];
   }
   function operer(S, C, c) {
-    if (S.niveau >= 3) return;
+    if (S.niveau >= 2) return;
     if (S.fait[c]) { C.conseil("Ce plateau-là est fait. Fais la même chose sur l'autre plateau."); return; }
     var pl = S[c];
-    if (S.niveau === 0) pl.x -= 1;
-    else if (S.niveau === 1) pl.p = c === "g" ? [0, 0] : [pl.p[0] - 2, pl.p[1] - 2];
-    else { pl.x = pl.x / 2; pl.p = [pl.p[0], 0]; }          // deux piles égales : on en garde une
+    if (S.niveau === 0) pl.p = c === "g" ? [0, 0] : [pl.p[0] - 2, pl.p[1] - 2];
+    else { pl.x = pl.x / 3; pl.p = [(pl.p[0] + pl.p[1]) / 3, 0]; }   // trois parts égales : on en garde une
     S.fait[c] = true;
     if (S.fait.g && S.fait.d) { S.niveau++; S.fait = { g: false, d: false }; C.pop(180, 204, "DROITE !", "ding"); }
     else C.pop(180, 204, "ÇA PENCHE !", "boum");
@@ -4352,30 +4349,26 @@ var Sim = (function () {
       { nom: "De la phrase à l'équation",
         mettre: function (S) { base(S); },
         beats: [
-          { t: "Trois boîtes et 4 kg pèsent autant qu'une boîte et 16 kg. Soit x la masse d'une boîte. Traduis la phrase morceau par morceau : touche « trois boîtes ».",
+          { t: "Trois boîtes et 4 kg pèsent autant que 16 kg. Soit x la masse d'une boîte. Traduis la phrase morceau par morceau : touche « trois boîtes ».",
             ok: function (S) { return S.mots >= 1; }, cible: "mot1" },
           { t: function (S) {
               return ["« Trois boîtes » de x kg, c'est 3x. La balance penche : rien encore à droite. Continue dans l'ordre de la phrase.",
                 "« Et 4 kg » ajoute 4 : 3x + 4. Continue dans l'ordre de la phrase.",
-                "« Pèsent autant que » devient le signe =. Charge maintenant le plateau de droite.",
-                "« Une boîte », c'est x. Il reste les 16 kg."][Math.min(3, S.mots - 1)]; },
-            ok: function (S) { return S.mots >= 5; }, cible: function (S) { return "mot" + Math.min(5, S.mots + 1); } },
-          { t: "La balance est droite : 3x + 4 = x + 16. Le signe =, c'est exactement ça : les deux plateaux pèsent autant.", suite: "On la résout ?" }
+                "« Pèsent autant que » devient le signe =. Charge maintenant le plateau de droite : les 16 kg."][Math.min(2, S.mots - 1)]; },
+            ok: function (S) { return S.mots >= 4; }, cible: function (S) { return "mot" + Math.min(4, S.mots + 1); } },
+          { t: "La balance est droite : 3x + 4 = 16. Le signe =, c'est exactement ça : les deux plateaux pèsent autant.", suite: "On la résout ?" }
         ] },
       { nom: "La balance qu'on garde droite",
-        mettre: function (S) { base(S); S.mots = 5; S.g = { x: 3, p: [4, 0] }; S.d = { x: 1, p: [8, 8] }; },
+        mettre: function (S) { base(S); S.mots = 4; S.g = { x: 3, p: [4, 0] }; S.d = { x: 0, p: [8, 8] }; },
         beats: [
-          { t: "Résoudre, c'est faire sortir x. D'abord, enlève une boîte du plateau de droite : touche-le.",
-            ok: function (S) { return S.niveau >= 1 || S.fait.g || S.fait.d; }, cible: "plateau-d" },
-          { t: function (S) { return "Elle penche : " + expr(S.g) + " ≠ " + expr(S.d) + ", l'égalité est devenue fausse. Pour la redresser, enlève aussi une boîte de l'autre plateau."; },
+          { t: "Résoudre, c'est faire sortir x. D'abord, enlève les 4 kg du plateau de gauche : touche-le.",
+            ok: function (S) { return S.niveau >= 1 || S.fait.g || S.fait.d; }, cible: "plateau-g" },
+          { t: function (S) { return "Elle penche : " + expr(S.g) + " ≠ " + expr(S.d) + ", l'égalité est devenue fausse. Pour la redresser, enlève aussi 4 kg de l'autre plateau."; },
             ok: function (S) { return S.niveau >= 1; }, cible: function (S) { return autre(S); } },
-          { t: "Droite de nouveau : 2x + 4 = 16. Retire maintenant les 4 kg de gauche… et 4 kg à droite aussi.",
+          { t: "Droite de nouveau : 3x = 12, trois boîtes pèsent 12 kg. Partage chaque plateau en trois, et garde un tiers de chaque côté.",
             ok: function (S) { return S.niveau >= 2; }, cible: function (S) { return autre(S); },
-            aide: function (S) { return S.fait.g || S.fait.d ? "Elle penche : retire aussi 4 kg de l'autre plateau." : ""; } },
-          { t: "2x = 12 : deux boîtes pèsent 12 kg. Partage chaque plateau en deux, et garde une moitié de chaque côté.",
-            ok: function (S) { return S.niveau >= 3; }, cible: function (S) { return autre(S); },
-            aide: function (S) { return S.fait.g || S.fait.d ? "Elle penche : partage aussi l'autre plateau en deux." : ""; } },
-          { t: "x = 6 kg. Vérifie : 3 × 6 + 4 = 22 et 6 + 16 = 22. Ce qu'on fait d'un côté, on le fait de l'autre : la balance reste droite.", suite: "Et avec des lettres ?" }
+            aide: function (S) { return S.fait.g || S.fait.d ? "Elle penche : partage aussi l'autre plateau en trois." : ""; } },
+          { t: "x = 4 kg. Vérifie : 3 × 4 + 4 = 16. Ce qu'on fait d'un côté, on le fait de l'autre : la balance reste droite.", suite: "Et avec des lettres ?" }
         ] },
       { nom: "Isoler une lettre",
         mettre: function (S) { base(S); S.lettres = { g: "P", d: "UI" }; },
@@ -4418,7 +4411,7 @@ var Sim = (function () {
         choix: [
           ["On divise les deux côtés par 5 : x = 5.", "Juste. Cinq boîtes pèsent 25 kg, donc une boîte pèse 5 kg. Vérification : 5 × 5 + 8 = 33, la balance tient.", true],
           ["C'est fini : x = 25.", "Pas encore : il reste cinq boîtes, pas une. Vérifie : 5 × 25 + 8 = 133, pas 33. À l'étape 2, on a partagé les plateaux pour garder une seule boîte."],
-          ["On retire 5 des deux côtés : x = 20.", "Pas encore : 5x, c'est 5 fois x, pas 5 + x. Pour passer de deux boîtes à une, à l'étape 2, on a partagé chaque plateau en deux : on a divisé."]
+          ["On retire 5 des deux côtés : x = 20.", "Pas encore : 5x, c'est 5 fois x, pas 5 + x. Pour passer de trois boîtes à une, à l'étape 2, on a partagé chaque plateau en trois : on a divisé."]
         ] },
       { question: "Avec un fusible de 10 A, le calcul donne n ≤ 16,75 postes. Combien de postes peut-on brancher ?",
         choix: [
@@ -4429,7 +4422,7 @@ var Sim = (function () {
     ],
     simplifie: [
       "Les boîtes et les poids sont des objets : une balance ne pose pas un nombre négatif sur un plateau, alors qu'une équation peut en contenir.",
-      "Partager un plateau en deux montre la division par 2 ; diviser par 230 ou par 0,65 ne se voit plus sur une balance, mais la règle reste la même : le même nombre des deux côtés.",
+      "Partager un plateau en trois montre la division par 3 ; diviser par 230 ou par 0,65 ne se voit plus sur une balance, mais la règle reste la même : le même nombre des deux côtés.",
       "Diviser une inéquation par un nombre négatif en retourne le sens ; la page ne le montre pas, la seconde divise par des nombres positifs.",
       "Chaque poste tire 0,65 A, l'arrondi au centième de 150 ÷ 230 ; un vrai ordinateur ne tire pas toujours la même puissance.",
       "Le disjoncteur ne coupe pas à l'instant où l'on dépasse 16 A : il chauffe, puis coupe plus tard. En vrai, on garde aussi une marge, et l'on branche moins de 22 postes."
