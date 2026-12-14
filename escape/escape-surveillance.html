@@ -504,6 +504,7 @@ h1,h2,h3{font-family:"Red Hat Text","Helvetica Neue",Arial,sans-serif;letter-spa
 <script>
 window.SIM_MODE = "td";
 window.SIM_PAGE = "escape-surveillance";
+window.SIM_ADRESSE = "forneris.fr/2de-ciel/escape/escape-surveillance.html";
 /* Entrainement · les nombres a la francaise, dans les deux sens.
    Ecrire : virgule decimale, espace fine insecable entre les milliers, ecriture
    scientifique au-dela de dix millions ou en deca d'un millieme.
@@ -1649,7 +1650,8 @@ var Sim = (function () {
      L'ENTRAINEMENT AU CCF (14 octobre 2026, pour les simulations de premiere et de terminale) :
      « ccf: { problematique } » donne le cadrage de l'epreuve, releve sur un vrai CCF du lycee (le
      vigneron, M. Meunier) : quatre parties cotees separement, APP, ANA, REA, VAL ; COM sur l'appel 1
-     et la conclusion ; deux appels professeur ; bonus d'autonomie de +0,25 ; note sur 10. Les phases
+     et la conclusion ; deux appels professeur (un seul possible : l'accueil compte ceux du sujet,
+     et COM ne se cote plus que sur la conclusion) ; bonus d'autonomie de +0,25 ; note sur 10. Les phases
      s'appellent « Partie n », la derniere, si elle est COM, « Conclusion ».
      - type « appel » : { type: "appel", numero: 1, competence: "COM", lib, attendus: [...] }. L'eleve
        appelle et CONTINUE ; le professeur valide quand il passe, par son code, sur la tablette meme
@@ -1675,6 +1677,13 @@ var Sim = (function () {
      le fichier compte les aides. Une phase porte une competence, chaque question peut porter la sienne ;
      « conclusion: true » sur la derniere partie la nomme « Conclusion ». Le fichier porte la ligne
      « Grille : BTS FED · U41 », que NOTER-LES-BILANS lit pour noter sur la bonne grille.
+     UNE AUTRE GRILLE (6 decembre 2026, le TD de diagnostic du BTS MMCM, DIAG-01) : « u41: { problematique, duree,
+     grille: { nom, ordre: [...], noms: {...}, epreuves: {...}, titre } } » remplace les sept competences de l'U41
+     par celles d'une autre epreuve : « nom » va a la ligne « Grille : » du fichier (« BTS MMCM · E4 et U51 »),
+     « ordre » et « noms » font la grille de l'accueil et les blocs du fichier, « epreuves » (facultatif) ecrit
+     l'epreuve de chaque competence a cote de son nom, « titre » (facultatif) remplace « L'U41 et ce TD ». Sans
+     « grille », rien ne change. Les codes s'ecrivent avec un point (« C2.4 ») pour ne pas se confondre avec ceux
+     de l'U41 (« C2-1 ») : NOTER-LES-BILANS reconnait la grille mmcm a la ligne « Grille : » ou a ces codes.
      LA NAVIGATION LIBRE (14 octobre 2026, « comme sur un controle ») : une fois commence, toutes les parties
      sont ouvertes, dans l'ordre qu'on veut ; « Partie suivante » ne bloque plus. Une partie dont les questions
      sont une fonction de ctx (des phrases ecrites avec les nombres de l'eleve) se recalcule a chaque visite tant
@@ -1972,7 +1981,8 @@ var Sim = (function () {
     var SCELLE = NOTE && sceauxPossibles();             // LES SCEAUX (en-tete de ce fichier) : en note, si le navigateur sait
     /* une question a une reponse : verifiee (TD), ou enregistree (note) ; un appel, des qu'il est lance */
     function fait(f) { return !!f && (NOTE && !f.appel ? !!f.enr : !!f.fini); }
-    var NOMS = u41 ? U41 : COMPETENCES, ORDRE = u41 ? ORDRE_U41 : ORDRE_COMP;
+    var G41 = u41 && o.u41.grille || null;              // UNE AUTRE GRILLE (en-tete) : sans elle, celle de l'U41
+    var NOMS = G41 ? G41.noms : u41 ? U41 : COMPETENCES, ORDRE = G41 ? G41.ordre : u41 ? ORDRE_U41 : ORDRE_COMP;
     function nomComp(k) { return NOMS[k] || COMPETENCES[k] || U41[k] || k; }
     var niveaux = o.niveaux || ["CAP", "Seconde"];
     var etat = { niveau: niveaux.length === 1 ? niveaux[0] : null, debut: null, courante: -1, ouverte: -1,
@@ -2236,7 +2246,8 @@ var Sim = (function () {
           });
         });
         if (u41 && !ou.length) return;                 // une competence que le sujet n'evalue pas ne s'affiche pas
-        grille.appendChild(el("li", null, [el("div", { classe: "pc-grille-ligne" }, [el("span", { html: "<b>" + k + "</b> " + nomComp(k) }),
+        grille.appendChild(el("li", null, [el("div", { classe: "pc-grille-ligne" }, [el("span", { html: "<b>" + k + "</b> " + nomComp(k) +
+            (G41 && G41.epreuves && G41.epreuves[k] ? " <i>(" + G41.epreuves[k] + ")</i>" : "") }),
           el("span", { classe: "pc-grille-ou", texte: ou.join(" · ") || "—" })]), u41 ? null : el("div", { classe: "pc-grille-cap", texte: CAPACITES[k] })]));
       });
       var nAppels = 0;
@@ -2246,11 +2257,15 @@ var Sim = (function () {
         el("p", { html: cc.format || "Au CCF, <b>45 minutes</b> sur une seule situation, notées <b>sur 10</b>. Ici, <b>une heure</b> : le temps de prendre la simulation en main." }),
         grille,
         el("p", { classe: "consigne", html: "<b>Chaque compétence est cotée à part</b> : non acquis, en cours d'acquisition, acquis. Rater une partie ne fait pas perdre les autres." }),
-        el("p", { classe: "pc-appel-annonce", html: "<span class=\"pc-main\" aria-hidden=\"true\">✋</span><span><b>Deux appels professeur</b>, à des moments précis du sujet, et notés. Vous appelez, puis vous continuez : le professeur vient valider sur la tablette.</span>" }),
+        /* le nombre d'appels du sujet : deux d'ordinaire, un seul dans CCF-24 (celui du document d'origine, avant la mise sous tension) */
+        el("p", { classe: "pc-appel-annonce", html: "<span class=\"pc-main\" aria-hidden=\"true\">✋</span><span>" + (nAppels === 1
+          ? "<b>Un appel professeur</b>, à un moment précis du sujet, et noté."
+          : "<b>" + (nAppels === 2 ? "Deux appels" : nAppels + " appels") + " professeur</b>, à des moments précis du sujet, et notés.")
+          + " Vous appelez, puis vous continuez : le professeur vient valider sur la tablette.</span>" }),
         el("p", { classe: "consigne", html: NOTE ? "<b>Bonus d'autonomie de +0,25</b> : il va à qui répond à toutes les questions sans voir d'indice. Trois indices au plus pour toute l'évaluation."
           : "<b>Bonus d'autonomie de +0,25</b> : il va à qui termine sans voir d'indice. « Voir l'indice » n'est pas interdit, et ne retire rien d'autre." }),
         bandeauMode, choixNiv, partir] : [
-        el("h2", { texte: "L'U41 et ce TD" }),
+        el("h2", { texte: (G41 && G41.titre) || "L'U41 et ce TD" }),
         /* les parts des consignes : relevees sur les neuf sujets 2018-2026 (bts-fed-c-u41.yml) */
         el("p", { html: cc.format || "À l'examen, l'U41 dure <b>4 heures</b> : cinq parties indépendantes autour d'un dossier technique. " +
           "On y <b>extrait</b> des informations (40 % des consignes), on <b>justifie</b> (23 %), on <b>trace et complète</b> (18 %), on <b>calcule</b> (17 %). " +
@@ -2886,7 +2901,7 @@ var Sim = (function () {
         recap = el("div", { classe: "carte" });
         var simpl = null;
         if (o.simplifie && o.simplifie.length) {
-          simpl = el("details", { classe: "modele carte" }, [el("summary", { texte: "Ce que la simulation simplifie" }),
+          simpl = el("details", { classe: "modele carte" }, [el("summary", { texte: "Les simplifications" }),
             el("ul", null, o.simplifie.map(function (t) { return el("li", { html: t }); }))]);
         }
         if (!NOTE) {                                       // en TD : rien a rendre
@@ -3083,7 +3098,7 @@ var Sim = (function () {
       if (NOTE) out.push("Indices    : " + etat.aides + " sur " + INDICES_NOTE);
       if (NOTE) out.push.apply(out, lignesVigil(d));
       if (ccf) out.push("Autonomie  : " + autonomie().texte);
-      if (u41) out.push("Grille     : BTS FED · U41", "Aides      : " + autonomie().texte);
+      if (u41) out.push("Grille     : " + ((G41 && G41.nom) || "BTS FED · U41"), "Aides      : " + autonomie().texte);
       out.push(new Array(64).join("="), "");
       o.phases.forEach(function (ph, i) {
         var fs = etat.fiches[i];
@@ -3622,6 +3637,349 @@ var Sim = (function () {
     travail: { lu: travailLu, ecrire: ecrireTravail, oublier: oublierTravail },
     /* vrai dans la copie notee (l'espace d'evaluation) : chaque page y tire d'autres valeurs */
     note: NOTE_COPIE };
+})();
+
+/* LE QR CODE DE LA PAGE — demandé le 14 décembre 2026 : « sur toutes les simulations, un QR code à la page
+   d'accueil, que je peux agrandir, qui donne l'accès direct à la page, pour que les élèves scannent via
+   tablette ». Le professeur projette l'accueil, clique sur le QR code, il prend tout l'écran ; les élèves
+   le scannent et arrivent sur la même page.
+
+   Une brique autonome, embarquée par tous les assembleurs de simulations (assembler-simulations.py, les
+   trois ateliers, diag.py du BTS MMCM) : elle porte sa feuille, ne charge rien et n'envoie rien.
+     - en-tête « header.tete » (simulations, parcours, entraînements, TD, pages d'accueil des collections) :
+       une vignette à droite du titre, masquée une fois le parcours commencé (body.pc-en-cours) ;
+     - barre « header.top .actions » des ateliers : un bouton « QR code ».
+
+   L'ADRESSE codée : servie depuis forneris.fr, celle de la page telle qu'elle a été ouverte (une copie
+   notée ouverte dans le coffre de l'évaluation donne donc l'adresse du coffre) ; ouverte ailleurs (une
+   clé, le disque, l'ENT), l'adresse publique que l'assembleur a écrite dans window.SIM_ADRESSE, sans
+   « https:// » (les assembleurs des ateliers refusent toute adresse écrite en entier dans la page) ;
+   sinon, rien. Dans un cadre (une simulation courte jouée dans une page de cours), rien non plus.
+
+   L'encodeur suit la norme ISO/IEC 18004 : mode octet, texte en UTF-8, correction M (15 %), version
+   la plus petite qui suffit, masque choisi par les quatre pénalités. Éprouvé module par module contre
+   segno (Python), versions 1 à 40 et les huit masques : outils/essai-qrcode.py. */
+(function () {
+  "use strict";
+
+  /* ── l'encodeur ──────────────────────────────────────────────────────────────────────────── */
+  // correction M : octets de correction par bloc, et nombre de blocs, version par version (indice 0 inutilisé)
+  var ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26,
+    26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
+  var BLOCS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16,
+    17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+
+  function modulesUtiles(v) {          // modules libres pour les données et la correction
+    var r = (16 * v + 128) * v + 64;
+    if (v >= 2) {
+      var na = Math.floor(v / 7) + 2;
+      r -= (25 * na - 10) * na - 55;
+      if (v >= 7) r -= 36;
+    }
+    return r;
+  }
+  function octetsDonnees(v) { return Math.floor(modulesUtiles(v) / 8) - ECC[v] * BLOCS[v]; }
+
+  function alignements(v) {
+    if (v === 1) return [];
+    var n = Math.floor(v / 7) + 2;
+    var pas = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2;
+    var res = [6];
+    for (var p = v * 4 + 10; res.length < n; p -= pas) res.splice(1, 0, p);
+    return res;
+  }
+
+  function mulGF(x, y) {                // produit dans GF(256), polynôme 0x11D
+    var z = 0;
+    for (var i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >>> 7) * 0x11D);
+      z ^= ((y >>> i) & 1) * x;
+    }
+    return z;
+  }
+  function diviseurRS(degre) {
+    var res = [], i, j, racine = 1;
+    for (i = 0; i < degre - 1; i++) res.push(0);
+    res.push(1);
+    for (i = 0; i < degre; i++) {
+      for (j = 0; j < res.length; j++) {
+        res[j] = mulGF(res[j], racine);
+        if (j + 1 < res.length) res[j] ^= res[j + 1];
+      }
+      racine = mulGF(racine, 2);
+    }
+    return res;
+  }
+  function resteRS(donnees, div) {
+    var res = div.map(function () { return 0; });
+    donnees.forEach(function (b) {
+      var f = b ^ res.shift();
+      res.push(0);
+      div.forEach(function (c, i) { res[i] ^= mulGF(c, f); });
+    });
+    return res;
+  }
+
+  function utf8(texte) {
+    var s = unescape(encodeURIComponent(texte)), o = [];
+    for (var i = 0; i < s.length; i++) o.push(s.charCodeAt(i));
+    return o;
+  }
+
+  function bit(x, i) { return ((x >>> i) & 1) !== 0; }
+
+  /* La matrice du QR code : un tableau de lignes de booléens (vrai = module noir), sans marge.
+     version et masque ne servent qu'aux essais ; laissés vides, l'encodeur choisit. */
+  function matrice(texte, version, masque) {
+    var octets = utf8(texte), v;
+    for (v = version || 1; v <= 40; v++) {
+      var besoin = 4 + (v <= 9 ? 8 : 16) + 8 * octets.length;
+      if (besoin <= octetsDonnees(v) * 8) break;
+      if (version) throw new Error("texte trop long pour la version " + version);
+    }
+    if (v > 40) throw new Error("texte trop long pour un QR code");
+
+    // les bits : mode octet, longueur, données, fin, remplissage
+    var bits = [], capacite = octetsDonnees(v) * 8;
+    function ajouter(val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+    ajouter(4, 4);
+    ajouter(octets.length, v <= 9 ? 8 : 16);
+    octets.forEach(function (b) { ajouter(b, 8); });
+    ajouter(0, Math.min(4, capacite - bits.length));
+    ajouter(0, (8 - bits.length % 8) % 8);
+    for (var p = 0xEC; bits.length < capacite; p ^= 0xEC ^ 0x11) ajouter(p, 8);
+    var donnees = [];
+    for (var i = 0; i < bits.length; i += 8) {
+      var o = 0;
+      for (var j = 0; j < 8; j++) o = (o << 1) | bits[i + j];
+      donnees.push(o);
+    }
+
+    // les blocs, leur correction, puis l'entrelacement
+    var nb = BLOCS[v], ecc = ECC[v], brut = Math.floor(modulesUtiles(v) / 8);
+    var courts = nb - brut % nb, lgCourt = Math.floor(brut / nb), div = diviseurRS(ecc), blocs = [], k = 0;
+    for (i = 0; i < nb; i++) {
+      var dat = donnees.slice(k, k + lgCourt - ecc + (i < courts ? 0 : 1));
+      k += dat.length;
+      var bl = dat.concat(resteRS(dat, div));
+      if (i < courts) bl.splice(lgCourt - ecc, 0, 0);
+      blocs.push(bl);
+    }
+    var mots = [];
+    for (i = 0; i < blocs[0].length; i++)
+      for (j = 0; j < blocs.length; j++)
+        if (i !== lgCourt - ecc || j >= courts) mots.push(blocs[j][i]);
+
+    // les motifs fixes
+    var n = v * 4 + 17, m = [], fixe = [], x, y, dx, dy;
+    for (y = 0; y < n; y++) { m.push([]); fixe.push([]); for (x = 0; x < n; x++) { m[y].push(false); fixe[y].push(false); } }
+    function poser(x, y, noir) { m[y][x] = noir; fixe[y][x] = true; }
+    for (i = 0; i < n; i++) { poser(6, i, i % 2 === 0); poser(i, 6, i % 2 === 0); }
+    [[3, 3], [n - 4, 3], [3, n - 4]].forEach(function (c) {
+      for (dy = -4; dy <= 4; dy++) for (dx = -4; dx <= 4; dx++) {
+        var d = Math.max(Math.abs(dx), Math.abs(dy)), xx = c[0] + dx, yy = c[1] + dy;
+        if (xx >= 0 && xx < n && yy >= 0 && yy < n) poser(xx, yy, d !== 2 && d !== 4);
+      }
+    });
+    var al = alignements(v), der = al.length - 1;
+    for (i = 0; i < al.length; i++) for (j = 0; j < al.length; j++) {
+      if ((i === 0 && j === 0) || (i === 0 && j === der) || (i === der && j === 0)) continue;
+      for (dy = -2; dy <= 2; dy++) for (dx = -2; dx <= 2; dx++)
+        poser(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    function format(msq) {              // correction M = 00, puis le masque ; BCH(15,5)
+      var d = msq, r = d;
+      for (var t = 0; t < 10; t++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var b = ((d << 10) | r) ^ 0x5412;
+      for (t = 0; t <= 5; t++) poser(8, t, bit(b, t));
+      poser(8, 7, bit(b, 6)); poser(8, 8, bit(b, 7)); poser(7, 8, bit(b, 8));
+      for (t = 9; t < 15; t++) poser(14 - t, 8, bit(b, t));
+      for (t = 0; t < 8; t++) poser(n - 1 - t, 8, bit(b, t));
+      for (t = 8; t < 15; t++) poser(8, n - 15 + t, bit(b, t));
+      poser(8, n - 8, true);
+    }
+    format(0);                          // réserve les cases du format
+    if (v >= 7) {                       // BCH(18,6)
+      var r = v;
+      for (i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      var vb = (v << 12) | r;
+      for (i = 0; i < 18; i++) {
+        var a = n - 11 + i % 3, c = Math.floor(i / 3);
+        poser(a, c, bit(vb, i)); poser(c, a, bit(vb, i));
+      }
+    }
+
+    // les données, en zigzag de deux colonnes, de bas en haut puis de haut en bas
+    k = 0;
+    for (var droite = n - 1; droite >= 1; droite -= 2) {
+      if (droite === 6) droite = 5;
+      for (var vert = 0; vert < n; vert++) for (j = 0; j < 2; j++) {
+        x = droite - j;
+        y = ((droite + 1) & 2) === 0 ? n - 1 - vert : vert;
+        if (!fixe[y][x] && k < mots.length * 8) { m[y][x] = bit(mots[k >>> 3], 7 - (k & 7)); k++; }
+      }
+    }
+
+    var CONDITIONS = [
+      function (x, y) { return (x + y) % 2 === 0; },
+      function (x, y) { return y % 2 === 0; },
+      function (x, y) { return x % 3 === 0; },
+      function (x, y) { return (x + y) % 3 === 0; },
+      function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; },
+      function (x, y) { return x * y % 2 + x * y % 3 === 0; },
+      function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; },
+      function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; }
+    ];
+    function masquer(msq) {
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+        if (!fixe[y][x] && CONDITIONS[msq](x, y)) m[y][x] = !m[y][x];
+    }
+    function penalite() {
+      var p = 0, x, y, i, lg, noirs = 0;
+      function ligne(get) {             // N1 (suites de 5 et plus) et N3 (1:1:3:1:1 bordé de 4 clairs)
+        for (var a = 0; a < n; a++) {
+          var s = [];
+          for (var b = 0; b < n; b++) s.push(get(a, b) ? 1 : 0);
+          for (b = 0; b < n; b = i) {
+            for (i = b; i < n && s[i] === s[b]; i++);
+            lg = i - b;
+            if (lg >= 5) p += 3 + lg - 5;
+          }
+          var t = "0000" + s.join("") + "0000";
+          for (b = 0; (b = t.indexOf("1011101", b)) >= 0; b++) {
+            if (t.substr(b - 4, 4) === "0000" || t.substr(b + 7, 4) === "0000") p += 40;
+          }
+        }
+      }
+      ligne(function (a, b) { return m[a][b]; });
+      ligne(function (a, b) { return m[b][a]; });
+      for (y = 0; y < n - 1; y++) for (x = 0; x < n - 1; x++) {         // N2 (carrés 2 × 2)
+        var c = m[y][x];
+        if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3;
+      }
+      for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (m[y][x]) noirs++;   // N4 (part de noir)
+      p += Math.floor(Math.abs(noirs * 20 - n * n * 10) / (n * n)) * 10;
+      return p;
+    }
+    if (masque === undefined || masque === null) {
+      var meilleur = 0, min = Infinity;
+      for (i = 0; i < 8; i++) {
+        masquer(i); format(i);
+        var pe = penalite();
+        if (pe < min) { min = pe; meilleur = i; }
+        masquer(i);
+      }
+      masque = meilleur;
+    }
+    masquer(masque); format(masque);
+    return m;
+  }
+
+  function svg(m, marge) {              // un seul chemin, une ligne de modules noirs par rectangle
+    var n = m.length, t = n + 2 * marge, d = [];
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n;) {
+        if (!m[y][x]) { x++; continue; }
+        var x0 = x;
+        while (x < n && m[y][x]) x++;
+        d.push("M" + (x0 + marge) + " " + (y + marge) + "h" + (x - x0) + "v1h-" + (x - x0) + "z");
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + t + " " + t + '" shape-rendering="crispEdges"' +
+      ' aria-hidden="true" focusable="false"><rect width="' + t + '" height="' + t + '" fill="#fff"/>' +
+      '<path fill="#000" d="' + d.join("") + '"/></svg>';
+  }
+
+  window.SimQR = { matrice: matrice, svg: svg };
+  if (typeof document === "undefined") return;     // les essais tournent sous Node
+
+  /* ── la page ─────────────────────────────────────────────────────────────────────────────── */
+  var DEPART = window.location.href;               // avant tout changement d'ancre
+
+  function adresse() {
+    try { if (window.top !== window.self) return null; } catch (e) { return null; }
+    var l = window.location, h = l.hostname || "", web = /^https?:$/.test(l.protocol);
+    if (web && /(^|\.)forneris\.fr$|\.github\.io$/i.test(h)) return DEPART;
+    if (window.SIM_ADRESSE) return "https://" + window.SIM_ADRESSE;
+    if (web && h && !/^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$|\.(localhost|test|local)$/i.test(h)) return DEPART;
+    return null;
+  }
+
+  var FEUILLE =
+    ".sim-qr{float:right;margin:2px 0 8px 16px;display:flex;flex-direction:column;align-items:center;gap:3px;" +
+    "padding:6px 6px 4px;background:#fff;color:#333;border:1px solid rgba(0,0,0,.2);border-radius:10px;cursor:zoom-in;font:inherit}" +
+    ".sim-qr svg{width:84px;height:84px;display:block}" +
+    ".sim-qr span{font-size:.72rem;font-weight:650;letter-spacing:.02em;line-height:1.1}" +
+    ".sim-qr:hover{border-color:rgba(0,0,0,.5)}" +
+    ".sim-qr:focus-visible,.sim-qr-fermer:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}" +
+    ".pc-en-cours .sim-qr{display:none}" +
+    "@media (max-width:560px){.sim-qr{margin-left:10px}.sim-qr svg{width:60px;height:60px}}" +
+    ".sim-qr-bouton svg{width:18px;height:18px}" +
+    ".sim-qr-voile{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:#fff;color:#111;" +
+    "display:flex;align-items:center;justify-content:center;padding:2vh 3vw;cursor:zoom-out;box-sizing:border-box}" +
+    ".sim-qr-voile[hidden]{display:none}" +
+    ".sim-qr-carte{display:flex;flex-direction:column;align-items:center;gap:1.4vh;max-width:100%;text-align:center}" +
+    ".sim-qr-titre{margin:0;font-size:clamp(1.05rem,3.4vh,2rem);font-weight:750;line-height:1.2;max-width:36ch}" +
+    ".sim-qr-carte svg{width:min(70vh,92vw);height:min(70vh,92vw);display:block}" +
+    ".sim-qr-adresse{margin:0;font-size:clamp(.85rem,2.4vh,1.35rem);color:#333;word-break:break-all;max-width:60ch}" +
+    ".sim-qr-fermer{font:inherit;font-size:1rem;padding:8px 22px;border-radius:8px;border:1px solid #888;background:#f2f2f2;color:#111;cursor:pointer}" +
+    "@media print{.sim-qr,.sim-qr-bouton,.sim-qr-voile{display:none!important}}";
+
+  var ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z' +
+    'M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z"/></svg>';
+
+  function sans(s) { return s.replace(/^https?:\/\//, "").replace(/\/index\.html$/, "/"); }
+
+  function poser() {
+    if (document.querySelector(".sim-qr, .sim-qr-bouton")) return;
+    var adr = adresse();
+    if (!adr) return;
+    var tete = document.querySelector("header.tete"), actions = document.querySelector("header.top .actions");
+    if (!tete && !actions) return;
+    var dessin;
+    try { dessin = svg(matrice(adr), 4); } catch (e) { return; }
+
+    var style = document.createElement("style");
+    style.textContent = FEUILLE;
+    document.head.appendChild(style);
+
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.title = "Agrandir le QR code de cette page, pour le projeter";
+    bouton.setAttribute("aria-label", "Agrandir le QR code de cette page");
+    if (tete) {
+      bouton.className = "sim-qr";
+      bouton.innerHTML = dessin + "<span>Agrandir</span>";
+      tete.insertBefore(bouton, tete.firstChild);
+    } else {
+      bouton.className = "btn sim-qr-bouton";
+      bouton.innerHTML = ICONE + "QR code";
+      actions.appendChild(bouton);
+    }
+
+    var h1 = document.querySelector("h1");
+    var voile = document.createElement("div");
+    voile.className = "sim-qr-voile";
+    voile.hidden = true;
+    voile.setAttribute("role", "dialog");
+    voile.setAttribute("aria-modal", "true");
+    voile.setAttribute("aria-label", "QR code de cette page");
+    voile.innerHTML = '<div class="sim-qr-carte"><p class="sim-qr-titre"></p>' + dessin +
+      '<p class="sim-qr-adresse"></p><button type="button" class="sim-qr-fermer">Fermer</button></div>';
+    voile.querySelector(".sim-qr-titre").textContent = (h1 ? h1.textContent.trim() + " · " : "") + "scannez pour ouvrir la page";
+    voile.querySelector(".sim-qr-adresse").textContent = sans(adr);
+    document.body.appendChild(voile);
+    var fermer = voile.querySelector(".sim-qr-fermer");
+
+    function ouvrir() { voile.hidden = false; fermer.focus(); }
+    function clore() { if (voile.hidden) return; voile.hidden = true; bouton.focus(); }
+    bouton.addEventListener("click", ouvrir);
+    voile.addEventListener("click", clore);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") clore(); });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", poser);
+  else poser();
 })();
 
 </script>
